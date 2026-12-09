@@ -268,7 +268,8 @@ class SQLiteHabitList(private val modelFactory: ModelFactory) : HabitList() {
                 targetType = habit.targetType.value,
                 unit = habit.unit,
                 uuid = habit.uuid,
-                category = habit.category
+                category = habit.category,
+                reminderExtra = Reminder.encodeExtraTimes(habit.reminder?.extraTimes ?: emptyList())
             )
         }
 
@@ -291,7 +292,8 @@ class SQLiteHabitList(private val modelFactory: ModelFactory) : HabitList() {
                 habit.reminder = Reminder(
                     data.reminderHour!!,
                     data.reminderMin!!,
-                    WeekdayList(data.reminderDays)
+                    WeekdayList(data.reminderDays),
+                    Reminder.decodeExtraTimes(data.reminderExtra)
                 )
             }
         }

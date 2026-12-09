@@ -21,5 +21,27 @@ package org.isoron.uhabits.core.models
 data class Reminder(
     val hour: Int,
     val minute: Int,
-    val days: WeekdayList
-)
+    val days: WeekdayList,
+    /** Additional reminder times, in minutes since midnight. Share [days] with the main time. */
+    val extraTimes: List<Int> = emptyList()
+) {
+    /** All reminder times (main + extra), as minutes since midnight, sorted and de-duplicated. */
+    val allTimes: List<Int>
+        get() = (listOf(hour * 60 + minute) + extraTimes).distinct().sorted()
+
+    fun isActiveOn(weekday: Int): Boolean = days.toArray()[weekday]
+
+    companion object {
+        fun fromTimes(times: List<Int>, days: WeekdayList): Reminder? {
+            val sorted = times.distinct().sorted()
+            if (sorted.isEmpty()) return null
+            val first = sorted.first()
+            return Reminder(first / 60, first % 60, days, sorted.drop(1))
+        }
+
+        fun encodeExtraTimes(times: List<Int>): String = times.joinToString(",")
+
+        fun decodeExtraTimes(s: String?): List<Int> =
+            s.orEmpty().split(",").mapNotNull { it.trim().toIntOrNull() }.filter { it in 0 until 24 * 60 }
+    }
+}

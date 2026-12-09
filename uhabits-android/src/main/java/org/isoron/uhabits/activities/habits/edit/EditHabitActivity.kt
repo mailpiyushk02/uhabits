@@ -28,6 +28,7 @@ import android.text.Spanned
 import android.text.format.DateFormat
 import android.view.View
 import android.widget.ArrayAdapter
+import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -82,8 +83,8 @@ class EditHabitActivity : AppCompatActivity() {
     var androidColor = 0
     var freqNum = 1
     var freqDen = 1
-    var reminderHour = -1
-    var reminderMin = -1
+    /** Reminder times in minutes since midnight, sorted. Empty means reminders are off. */
+    var reminderTimes: MutableList<Int> = mutableListOf()
     var reminderDays: WeekdayList = WeekdayList.EVERY_DAY
     var targetType = NumericalHabitType.AT_LEAST
 
@@ -110,8 +111,7 @@ class EditHabitActivity : AppCompatActivity() {
             freqDen = habit.frequency.denominator
             targetType = habit.targetType
             habit.reminder?.let {
-                reminderHour = it.hour
-                reminderMin = it.minute
+                reminderTimes = it.allTimes.toMutableList()
                 reminderDays = it.days
             }
             binding.nameInput.setText(habit.name)
@@ -130,8 +130,7 @@ class EditHabitActivity : AppCompatActivity() {
             color = PaletteColor(state.getInt("paletteColor"))
             freqNum = state.getInt("freqNum")
             freqDen = state.getInt("freqDen")
-            reminderHour = state.getInt("reminderHour")
-            reminderMin = state.getInt("reminderMin")
+            reminderTimes = (state.getIntArray("reminderTimes") ?: IntArray(0)).toMutableList()
             reminderDays = WeekdayList(state.getInt("reminderDays"))
         }
 
@@ -214,30 +213,12 @@ class EditHabitActivity : AppCompatActivity() {
 
         populateReminder()
         binding.reminderTimePicker.setOnClickListener {
-            val currentHour = if (reminderHour >= 0) reminderHour else 8
-            val currentMin = if (reminderMin >= 0) reminderMin else 0
-            val is24HourMode = DateFormat.is24HourFormat(this)
-            val dialog = TimePickerDialog.newInstance(
-                object : TimePickerDialog.OnTimeSetListener {
-                    override fun onTimeSet(view: RadialPickerLayout?, hourOfDay: Int, minute: Int) {
-                        reminderHour = hourOfDay
-                        reminderMin = minute
-                        populateReminder()
-                    }
-
-                    override fun onTimeCleared(view: RadialPickerLayout?) {
-                        reminderHour = -1
-                        reminderMin = -1
-                        reminderDays = WeekdayList.EVERY_DAY
-                        populateReminder()
-                    }
-                },
-                currentHour,
-                currentMin,
-                is24HourMode,
-                androidColor
-            )
-            dialog.dismissCurrentAndShow(supportFragmentManager, "timePicker")
+            // The first row edits the first reminder time, or adds one when reminders are off.
+            showReminderTimePicker(reminderTimes.firstOrNull())
+        }
+        binding.reminderAddButton.setOnClickListener {
+            val last = reminderTimes.lastOrNull() ?: (8 * 60)
+            showReminderTimePicker(null, defaultMinutes = (last + 60) % (24 * 60))
         }
 
         binding.reminderDatePicker.setOnClickListener {
@@ -276,11 +257,7 @@ class EditHabitActivity : AppCompatActivity() {
         habit.description = binding.notesInput.text.trim().toString()
         habit.category = binding.categoryInput.text.trim().toString()
         habit.color = color
-        if (reminderHour >= 0) {
-            habit.reminder = Reminder(reminderHour, reminderMin, reminderDays)
-        } else {
-            habit.reminder = null
-        }
+        habit.reminder = Reminder.fromTimes(reminderTimes, reminderDays)
 
         habit.frequency = Frequency(freqNum, freqDen)
         if (habitType == HabitType.NUMERICAL) {
@@ -322,19 +299,67 @@ class EditHabitActivity : AppCompatActivity() {
         return isValid
     }
 
+    /**
+     * Opens a time picker. If [existing] is not null, the picked time replaces it (and clearing
+     * removes it); otherwise, the picked time is added as a new reminder time.
+     */
+    private fun showReminderTimePicker(existing: Int?, defaultMinutes: Int = 8 * 60) {
+        val initial = existing ?: defaultMinutes
+        val is24HourMode = DateFormat.is24HourFormat(this)
+        val dialog = TimePickerDialog.newInstance(
+            object : TimePickerDialog.OnTimeSetListener {
+                override fun onTimeSet(view: RadialPickerLayout?, hourOfDay: Int, minute: Int) {
+                    if (existing != null) reminderTimes.remove(existing)
+                    reminderTimes.add(hourOfDay * 60 + minute)
+                    normalizeReminderTimes()
+                    populateReminder()
+                }
+
+                override fun onTimeCleared(view: RadialPickerLayout?) {
+                    if (existing != null) reminderTimes.remove(existing)
+                    if (reminderTimes.isEmpty()) reminderDays = WeekdayList.EVERY_DAY
+                    populateReminder()
+                }
+            },
+            initial / 60,
+            initial % 60,
+            is24HourMode,
+            androidColor
+        )
+        dialog.dismissCurrentAndShow(supportFragmentManager, "timePicker")
+    }
+
+    private fun normalizeReminderTimes() {
+        reminderTimes = reminderTimes.distinct().sorted().toMutableList()
+    }
+
     private fun populateReminder() {
-        if (reminderHour < 0) {
+        val container = binding.reminderExtraTimesContainer
+        container.removeAllViews()
+        if (reminderTimes.isEmpty()) {
             binding.reminderTimePicker.text = getString(R.string.reminder_off)
             binding.reminderDatePicker.visibility = View.GONE
             binding.reminderDivider.visibility = View.GONE
+            binding.reminderAddButton.visibility = View.GONE
+            binding.reminderAddDivider.visibility = View.GONE
         } else {
-            val time = formatTime(this, reminderHour, reminderMin)
-            binding.reminderTimePicker.text = time
+            binding.reminderTimePicker.text = formatMinutes(reminderTimes[0])
+            for (minutes in reminderTimes.drop(1)) {
+                val row = layoutInflater.inflate(R.layout.edit_habit_reminder_time_row, container, false)
+                val label = row.findViewById<TextView>(R.id.reminderTimeRow)
+                label.text = formatMinutes(minutes)
+                label.setOnClickListener { showReminderTimePicker(minutes) }
+                container.addView(row)
+            }
+            binding.reminderAddButton.visibility = View.VISIBLE
+            binding.reminderAddDivider.visibility = View.VISIBLE
             binding.reminderDatePicker.visibility = View.VISIBLE
             binding.reminderDivider.visibility = View.VISIBLE
             binding.reminderDatePicker.text = reminderDays.toFormattedString(this)
         }
     }
+
+    private fun formatMinutes(minutes: Int) = formatTime(this, minutes / 60, minutes % 60)
 
     @SuppressLint("StringFormatMatches")
     private fun populateFrequency() {
@@ -377,8 +402,7 @@ class EditHabitActivity : AppCompatActivity() {
             putInt("androidColor", androidColor)
             putInt("freqNum", freqNum)
             putInt("freqDen", freqDen)
-            putInt("reminderHour", reminderHour)
-            putInt("reminderMin", reminderMin)
+            putIntArray("reminderTimes", reminderTimes.toIntArray())
             putInt("reminderDays", reminderDays.toInteger())
         }
     }

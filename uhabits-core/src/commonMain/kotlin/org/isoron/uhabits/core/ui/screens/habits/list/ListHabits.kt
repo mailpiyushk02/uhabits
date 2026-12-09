@@ -55,6 +55,8 @@ object ListHabitsPresenter {
             val id = habit.id ?: continue
             val score = habit.scores[today].value
             val entries = habit.computedEntries.getByInterval(dateFrom, today)
+            // Days before the first ever entry are not considered "missed"
+            val firstDate = habit.originalEntries.getKnown().lastOrNull()?.date
             items.add(
                 HabitCardState(
                     id = id,
@@ -67,7 +69,10 @@ object ListHabitsPresenter {
                     checkmarks = entries.map { it.value },
                     completed = entries.map { it.completed },
                     notes = entries.map { it.notes },
-                    category = habit.category
+                    category = habit.category,
+                    scheduled = entries.map {
+                        !habit.isNumerical && firstDate != null && it.date >= firstDate && habit.isScheduledOn(it.date)
+                    }
                 )
             )
         }
@@ -94,5 +99,7 @@ data class HabitCardState(
     val checkmarks: List<Int>,
     val completed: List<Boolean>,
     val notes: List<String>,
-    val category: String
+    val category: String,
+    /** For each entry in [checkmarks], whether the habit was supposed to be performed that day. */
+    val scheduled: List<Boolean> = emptyList()
 )

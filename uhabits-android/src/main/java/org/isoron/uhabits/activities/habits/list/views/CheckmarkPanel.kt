@@ -31,7 +31,8 @@ data class CheckmarkPanelState(
     val values: List<Int>,
     val color: Int,
     val notes: List<String>,
-    val buttonCount: Int
+    val buttonCount: Int,
+    val scheduled: List<Boolean> = emptyList()
 )
 
 class CheckmarkPanelView(
@@ -88,7 +89,10 @@ class CheckmarkPanelView(
                     when {
                         index + dataOffset < state.notes.size -> state.notes[index + dataOffset]
                         else -> ""
-                    }
+                    },
+                    // A scheduled day that has already ended (i.e. before today)
+                    isPastScheduledDay = index + dataOffset > 0 &&
+                        state.scheduled.getOrElse(index + dataOffset) { false }
                 )
             )
             button.onToggle = { value, notes -> onToggle(date, value, notes) }

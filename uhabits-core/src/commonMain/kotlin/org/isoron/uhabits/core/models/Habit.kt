@@ -59,6 +59,20 @@ data class Habit(
 
     fun hasReminder(): Boolean = reminder != null
 
+    /**
+     * Whether the habit is expected to be performed on the given date. If the habit has a
+     * reminder, the reminder weekdays define the scheduled days. Otherwise, only daily habits
+     * are considered scheduled on every day.
+     */
+    fun isScheduledOn(date: LocalDate): Boolean {
+        val r = reminder
+        if (r != null) {
+            val weekday = (date.dayOfWeek.daysSinceSunday + 1) % 7
+            return r.isActiveOn(weekday)
+        }
+        return frequency.numerator == frequency.denominator
+    }
+
     fun isCompletedOn(date: LocalDate): Boolean {
         return computedEntries.get(date).completed
     }

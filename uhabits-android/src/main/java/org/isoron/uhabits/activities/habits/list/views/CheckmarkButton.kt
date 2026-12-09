@@ -47,8 +47,14 @@ import org.isoron.uhabits.utils.toMeasureSpec
 data class CheckmarkButtonState(
     val color: Int,
     val value: Int,
-    val notes: String
-)
+    val notes: String,
+    /** True if this is a past day on which the habit was supposed to be performed. */
+    val isPastScheduledDay: Boolean = false
+) {
+    /** The habit was due on this (already finished) day, but was not done. */
+    val isMissed: Boolean
+        get() = isPastScheduledDay && (value == Entry.NO || value == Entry.UNKNOWN)
+}
 
 class CheckmarkButtonView(
     context: Context,
@@ -134,7 +140,19 @@ class CheckmarkButtonView(
         }
 
         fun draw(canvas: Canvas) {
-            paint.color = when (state.value) {
+            paint.color = when {
+                state.isMissed -> state.color
+                else -> defaultColor()
+            }
+            val id = when {
+                state.isMissed -> R.string.fa_times
+                else -> defaultIcon()
+            }
+            drawLabel(canvas, id)
+        }
+
+        private fun defaultColor(): Int =
+            when (state.value) {
                 YES_MANUAL, YES_AUTO, SKIP -> state.color
                 NO -> {
                     if (preferences.areQuestionMarksEnabled) {
@@ -145,7 +163,9 @@ class CheckmarkButtonView(
                 }
                 else -> lowContrastColor
             }
-            val id = when (state.value) {
+
+        private fun defaultIcon(): Int =
+            when (state.value) {
                 SKIP -> R.string.fa_skipped
                 NO -> R.string.fa_times
                 UNKNOWN -> {
@@ -157,6 +177,8 @@ class CheckmarkButtonView(
                 }
                 else -> R.string.fa_check
             }
+
+        private fun drawLabel(canvas: Canvas, id: Int) {
             paint.textSize = when {
                 id == R.string.fa_question -> sp(12.0f)
                 state.value == YES_AUTO -> sp(13.0f)

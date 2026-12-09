@@ -240,6 +240,23 @@
                         android:id="@+id/reminderTimePicker"
                         android:text="@string/reminder_off" />
 
+                    <!-- Additional reminder times are added here at runtime -->
+                    <LinearLayout
+                        android:id="@+id/reminderExtraTimesContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <View
+                        style="@style/FormDivider"
+                        android:id="@+id/reminderAddDivider"/>
+
+                    <TextView
+                        style="@style/FormDropdown"
+                        android:id="@+id/reminderAddButton"
+                        android:drawableEnd="@null"
+                        android:text="@string/add_reminder_time" />
+
                     <View
                         style="@style/FormDivider"
                         android:id="@+id/reminderDivider"/>

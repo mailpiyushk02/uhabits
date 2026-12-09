@@ -66,7 +66,8 @@ class ListHabitsPresenterTest : BaseUnitTest() {
                     checkmarks = listOf(2, -1, -1),
                     completed = listOf(true, false, false),
                     notes = listOf("", "", ""),
-                    category = ""
+                    category = "",
+                    scheduled = listOf(true, false, false)
                 ),
                 HabitCardState(
                     id = 1,
@@ -79,7 +80,8 @@ class ListHabitsPresenterTest : BaseUnitTest() {
                     checkmarks = listOf(-1, 2, -1),
                     completed = listOf(false, true, false),
                     notes = listOf("", "", ""),
-                    category = ""
+                    category = "",
+                    scheduled = listOf(true, true, false)
                 ),
                 HabitCardState(
                     id = 0,
@@ -92,7 +94,8 @@ class ListHabitsPresenterTest : BaseUnitTest() {
                     checkmarks = listOf(2, -1, -1),
                     completed = listOf(true, false, false),
                     notes = listOf("", "", ""),
-                    category = ""
+                    category = "",
+                    scheduled = listOf(true, false, false)
                 ),
                 HabitCardState(
                     id = 4,
@@ -105,7 +108,8 @@ class ListHabitsPresenterTest : BaseUnitTest() {
                     checkmarks = listOf(100, 200, -1),
                     completed = listOf(false, false, false),
                     notes = listOf("", "", ""),
-                    category = ""
+                    category = "",
+                    scheduled = listOf(false, false, false)
                 ),
                 HabitCardState(
                     id = 5,
@@ -118,7 +122,8 @@ class ListHabitsPresenterTest : BaseUnitTest() {
                     checkmarks = listOf(-1, -1, -1),
                     completed = listOf(false, false, false),
                     notes = listOf("", "", ""),
-                    category = ""
+                    category = "",
+                    scheduled = listOf(false, false, false)
                 ),
                 HabitCardState(
                     id = 6,
@@ -131,7 +136,8 @@ class ListHabitsPresenterTest : BaseUnitTest() {
                     checkmarks = listOf(-1, -1, -1),
                     completed = listOf(false, false, false),
                     notes = listOf("", "", ""),
-                    category = "Books"
+                    category = "Books",
+                    scheduled = listOf(false, false, false)
                 ),
                 HabitCardState(
                     id = 7,
@@ -144,7 +150,8 @@ class ListHabitsPresenterTest : BaseUnitTest() {
                     checkmarks = listOf(-1, -1, -1),
                     completed = listOf(false, false, false),
                     notes = listOf("", "", ""),
-                    category = "Mind"
+                    category = "Mind",
+                    scheduled = listOf(false, false, false)
                 )
             ),
             hasHabits = true,

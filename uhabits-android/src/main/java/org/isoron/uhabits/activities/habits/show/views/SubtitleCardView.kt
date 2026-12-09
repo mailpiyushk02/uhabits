@@ -58,7 +58,7 @@ class SubtitleCardView(context: Context, attrs: AttributeSet) : LinearLayout(con
         binding.questionLabel.setTextColor(color)
         binding.questionLabel.text = state.question
         binding.reminderLabel.text = if (reminder != null) {
-            formatTime(context, reminder.hour, reminder.minute)
+            reminder.allTimes.joinToString(", ") { formatTime(context, it / 60, it % 60) ?: "" }
         } else {
             resources.getString(R.string.reminder_off)
         }

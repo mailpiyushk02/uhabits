@@ -55,10 +55,11 @@ open class ReminderScheduler(
             sys.log("ReminderScheduler", "habit=" + habit.id + " has no reminder. Skipping.")
             return
         }
-        var reminderTime = DateUtils.getUpcomingTimeInMillis(
-            habit.reminder!!.hour,
-            habit.reminder!!.minute
-        )
+        // A habit may have several reminder times per day. Only one alarm is kept per habit,
+        // so schedule the soonest upcoming one; when it fires, the next one gets scheduled.
+        var reminderTime = habit.reminder!!.allTimes.minOf { minutes ->
+            DateUtils.getUpcomingTimeInMillis(minutes / 60, minutes % 60)
+        }
         val snoozeReminderTime = widgetPreferences.getSnoozeTime(habit.id!!)
         if (snoozeReminderTime != 0L) {
             val now = DateUtils.applyTimezone(DateUtils.getLocalTime())
